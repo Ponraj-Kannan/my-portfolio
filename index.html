@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ponraj_kannan.dev — VS Code Portfolio</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&family=Segoe+UI:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ── VS CODE DESIGN TOKENS ── */
+:root {
+  --vsc-bg:           #1e1e1e;
+  --vsc-sidebar:      #252526;
+  --vsc-sidebar-bg:   #2d2d30;
+  --vsc-tab-active:   #1e1e1e;
+  --vsc-tab-inactive: #2d2d2d;
+  --vsc-tab-border:   #252526;
+  --vsc-titlebar:     #3c3c3c;
+  --vsc-statusbar:    #007acc;
+  --vsc-border:       #3e3e42;
+  --vsc-hover:        #2a2d2e;
+  --vsc-selection:    #264f78;
+  --vsc-cursor:       #aeafad;
+
+  /* Syntax colors */
+  --syn-blue:         #9cdcfe;   /* variables, params */
+  --syn-lightblue:    #4ec9b0;   /* types, classes */
+  --syn-yellow:       #dcdcaa;   /* functions */
+  --syn-orange:       #ce9178;   /* strings */
+  --syn-green:        #6a9955;   /* comments */
+  --syn-purple:       #c586c0;   /* keywords */
+  --syn-keyword:      #569cd6;   /* const, let, class */
+  --syn-num:          #b5cea8;   /* numbers */
+  --syn-white:        #d4d4d4;   /* plain text */
+  --syn-dimmed:       #6b6b6b;   /* line numbers */
+
+  --accent:           #007acc;
+  --accent-lt:        #1177bb;
+  --font-mono:        'JetBrains Mono', 'Consolas', monospace;
+  --font-ui:          'Segoe UI', -apple-system, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--vsc-bg);
+  color: var(--syn-white);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── TITLE BAR ── */
+.titlebar {
+  height: 30px;
+  background: var(--vsc-titlebar);
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  gap: 2rem;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  user-select: none;
+  border-bottom: 1px solid rgba(0,0,0,0.3);
+}
+.titlebar-dots { display: flex; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; }
+.dot-r { background: #ff5f57; }
+.dot-y { background: #febc2e; }
+.dot-g { background: #28c840; }
+.titlebar-menu { display: flex; gap: 0; }
+.menu-item {
+  font-family: var(--font-ui); font-size: 12px;
+  color: #ccc; padding: 0 10px;
+  cursor: pointer; transition: background 0.15s;
+}
+.menu-item:hover { background: rgba(255,255,255,0.1); }
+.titlebar-title {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-ui); font-size: 12px; color: #ccc;
+}
+
+/* ── MAIN LAYOUT ── */
+.vsc-shell {
+  display: flex;
+  flex: 1;
+  margin-top: 30px;
+  margin-bottom: 22px;
+}
+
+/* ── ACTIVITY BAR ── */
+.activity-bar {
+  width: 48px;
+  background: #333333;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 8px;
+  gap: 4px;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(0,0,0,0.3);
+  position: fixed;
+  top: 30px; bottom: 22px; left: 0;
+  z-index: 100;
+}
+.ab-icon {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  color: #858585; font-size: 18px; cursor: pointer;
+  border-radius: 4px; transition: color 0.15s;
+  text-decoration: none;
+  position: relative;
+}
+.ab-icon:hover { color: #fff; }
+.ab-icon.active { color: #fff; }
+.ab-icon.active::before {
+  content: '';
+  position: absolute; left: -6px; top: 6px; bottom: 6px;
+  width: 2px; background: #fff; border-radius: 2px;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 240px;
+  background: var(--vsc-sidebar);
+  flex-shrink: 0;
+  overflow-y: auto;
+  margin-left: 48px;
+  position: fixed;
+  top: 30px; bottom: 22px; left: 0;
+  z-index: 99;
+  border-right: 1px solid var(--vsc-border);
+}
+.sidebar-title {
+  font-family: var(--font-ui);
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em;
+  color: #bbb; padding: 12px 16px 6px;
+}
+.file-tree { padding: 4px 0; }
+.tree-section {
+  display: flex; align-items: center; gap: 4px;
+  padding: 2px 8px 2px 12px;
+  font-family: var(--font-ui); font-size: 12px;
+  color: #ccc; cursor: pointer; user-select: none;
+}
+.tree-section:hover { background: var(--vsc-hover); }
+.tree-section .chevron { font-size: 10px; color: #858585; }
+.tree-section .folder-icon { color: #dcb67a; font-size: 14px; }
+.tree-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 2px 8px 2px 32px;
+  font-family: var(--font-ui); font-size: 12px;
+  color: #ccc; cursor: pointer; text-decoration: none;
+  transition: background 0.1s;
+}
+.tree-item:hover { background: var(--vsc-hover); color: #fff; }
+.tree-item.active { background: var(--vsc-selection); color: #fff; }
+.tree-item .file-icon { font-size: 13px; }
+.ext-js { color: #cbcb41; }
+.ext-jsx { color: #61dafb; }
+.ext-java { color: #f89820; }
+.ext-md { color: #519aba; }
+.ext-json { color: #cbcb41; }
+.ext-css { color: #6898c4; }
+
+/* ── EDITOR AREA ── */
+.editor-area {
+  flex: 1;
+  margin-left: 288px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 52px);
+}
+
+/* ── TAB BAR ── */
+.tab-bar {
+  height: 35px;
+  background: var(--vsc-tab-border);
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(0,0,0,0.3);
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 16px;
+  font-family: var(--font-ui); font-size: 12px;
+  color: #969696; cursor: pointer;
+  border-right: 1px solid var(--vsc-tab-border);
+  background: var(--vsc-tab-inactive);
+  white-space: nowrap; min-width: fit-content;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.tab:hover { color: #fff; background: #2a2a2a; }
+.tab.active {
+  color: #fff;
+  background: var(--vsc-tab-active);
+  border-top: 1px solid var(--accent);
+}
+.tab-close {
+  font-size: 14px; color: transparent;
+  transition: color 0.15s; line-height: 1;
+}
+.tab:hover .tab-close { color: #969696; }
+
+/* ── EDITOR CONTENT ── */
+.editor-content {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+}
+.line-numbers {
+  width: 52px;
+  background: var(--vsc-bg);
+  color: var(--syn-dimmed);
+  font-size: 13px;
+  text-align: right;
+  padding: 20px 10px 20px 0;
+  user-select: none;
+  flex-shrink: 0;
+  line-height: 1.8;
+  position: sticky; left: 0;
+}
+.code-panel {
+  flex: 1;
+  padding: 20px 20px 80px 16px;
+  outline: none;
+}
+
+/* ── CODE SECTIONS (each page section) ── */
+.code-section { margin-bottom: 2.5rem; }
+
+/* Syntax highlighting classes */
+.kw    { color: var(--syn-keyword); }     /* const, class, import */
+.fn    { color: var(--syn-yellow); }      /* function names */
+.str   { color: var(--syn-orange); }      /* strings */
+.num   { color: var(--syn-num); }         /* numbers */
+.cmt   { color: var(--syn-green); font-style: italic; } /* comments */
+.type  { color: var(--syn-lightblue); }   /* types / classes */
+.var   { color: var(--syn-blue); }        /* variables */
+.punc  { color: var(--syn-white); }       /* punctuation */
+.prop  { color: var(--syn-blue); }        /* properties */
+.tag   { color: var(--syn-keyword); }     /* JSX tags */
+.attr  { color: var(--syn-blue); }        /* JSX attributes */
+.val   { color: var(--syn-orange); }      /* attribute values */
+.purple{ color: var(--syn-purple); }      /* return, export */
+
+.code-line {
+  display: block;
+  line-height: 1.8;
+  font-size: 13.5px;
+  white-space: pre;
+  min-height: 1.8em;
+}
+.code-line:hover { background: rgba(255,255,255,0.03); }
+
+/* Collapsible sections */
+.fold-region {
+  border-left: 2px solid rgba(255,255,255,0.04);
+  margin-left: 2px;
+  padding-left: 0;
+}
+
+/* Inline comment style for labels */
+.section-comment {
+  color: var(--syn-green);
+  font-style: italic;
+  font-size: 13px;
+  display: block;
+  margin-bottom: 0.3rem;
+}
+
+/* Skill badges */
+.badge {
+  display: inline-block;
+  background: rgba(86,156,214,0.15);
+  border: 1px solid rgba(86,156,214,0.3);
+  color: var(--syn-keyword);
+  font-size: 11px; padding: 1px 8px;
+  border-radius: 3px; margin: 2px 3px 2px 0;
+  font-family: var(--font-mono);
+}
+.badge-str {
+  background: rgba(206,145,120,0.12);
+  border-color: rgba(206,145,120,0.3);
+  color: var(--syn-orange);
+}
+.badge-fn {
+  background: rgba(220,220,170,0.12);
+  border-color: rgba(220,220,170,0.3);
+  color: var(--syn-yellow);
+}
+.badge-type {
+  background: rgba(78,201,176,0.12);
+  border-color: rgba(78,201,176,0.3);
+  color: var(--syn-lightblue);
+}
+
+/* Minimap */
+.minimap {
+  width: 60px;
+  background: rgba(0,0,0,0.2);
+  flex-shrink: 0;
+  position: relative; overflow: hidden;
+  opacity: 0.5;
+}
+.minimap-bar {
+  position: absolute; top: 5%; right: 0;
+  width: 100%; height: 12%;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+}
+
+/* ── STATUS BAR ── */
+.statusbar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 22px;
+  background: var(--vsc-statusbar);
+  display: flex; align-items: center;
+  padding: 0 12px; gap: 0;
+  z-index: 1000;
+  font-family: var(--font-ui); font-size: 12px; color: #fff;
+}
+.sb-item {
+  padding: 0 8px; height: 100%;
+  display: flex; align-items: center; gap: 4px;
+  cursor: pointer; transition: background 0.15s;
+}
+.sb-item:hover { background: rgba(255,255,255,0.12); }
+.sb-right { margin-left: auto; display: flex; }
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  height: 22px;
+  background: var(--vsc-bg);
+  border-bottom: 1px solid var(--vsc-border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 4px;
+  font-family: var(--font-ui); font-size: 12px;
+  color: #858585; flex-shrink: 0;
+}
+.breadcrumb span { color: #ccc; }
+.breadcrumb .sep { color: #555; }
+
+/* ── CURSOR BLINK ── */
+.cursor {
+  display: inline-block;
+  width: 2px; height: 1em;
+  background: var(--syn-white);
+  animation: blink 1.2s step-end infinite;
+  vertical-align: text-bottom; margin-left: 1px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── INDENT GUIDES ── */
+.indent { display: inline-block; width: 16px; }
+.indent-guide {
+  display: inline-block; width: 16px;
+  border-left: 1px solid rgba(255,255,255,0.06);
+  height: 1.8em; vertical-align: middle;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--vsc-bg); }
+::-webkit-scrollbar-thumb { background: #424242; border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: #555; }
+
+/* ── STATS WIDGET ── */
+.stats-inline {
+  display: flex; gap: 1.5rem; flex-wrap: wrap; margin: 0.5rem 0;
+}
+.stat-inline {
+  background: rgba(0,122,204,0.1);
+  border: 1px solid rgba(0,122,204,0.25);
+  border-radius: 4px; padding: 6px 14px;
+  text-align: center;
+}
+.stat-inline .n { font-size: 1.5rem; color: var(--syn-num); font-weight: 700; }
+.stat-inline .l { font-size: 10px; color: var(--syn-dimmed); text-transform: uppercase; letter-spacing: 0.1em; }
+
+/* ── COLLEGE TAGS ── */
+.college-tag {
+  display: inline-block;
+  background: rgba(106,153,85,0.12);
+  border: 1px solid rgba(106,153,85,0.25);
+  color: var(--syn-green);
+  font-size: 11px; padding: 1px 8px;
+  border-radius: 3px; margin: 2px 3px 2px 0;
+}
+
+/* ── NOTIFICATION ── */
+.notification {
+  position: fixed; bottom: 30px; right: 16px;
+  background: #252526; border: 1px solid var(--vsc-border);
+  border-radius: 4px; padding: 10px 14px;
+  font-family: var(--font-ui); font-size: 12px; color: #ccc;
+  z-index: 500; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  animation: slideIn 0.3s ease;
+  display: flex; align-items: center; gap: 8px;
+}
+@keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .editor-area { margin-left: 48px; }
+  .minimap { display: none; }
+  .tab-bar { overflow-x: auto; }
+  .stats-inline { gap: 0.8rem; }
+}
+@media (max-width: 600px) {
+  .activity-bar { display: none; }
+  .editor-area { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- TITLE BAR -->
+<div class="titlebar">
+  <div class="titlebar-dots">
+    <div class="dot dot-r"></div>
+    <div class="dot dot-y"></div>
+    <div class="dot dot-g"></div>
+  </div>
+  <div class="titlebar-menu">
+    <div class="menu-item">File</div>
+    <div class="menu-item">Edit</div>
+    <div class="menu-item">View</div>
+    <div class="menu-item">Go</div>
+    <div class="menu-item">Run</div>
+    <div class="menu-item">Terminal</div>
+    <div class="menu-item">Help</div>
+  </div>
+  <div class="titlebar-title">ponraj_kannan.dev — Visual Studio Code</div>
+</div>
+
+<!-- MAIN SHELL -->
+<div class="vsc-shell">
+
+  <!-- ACTIVITY BAR -->
+  <div class="activity-bar">
+    <a href="#about" class="ab-icon active" title="Explorer">📁</a>
+    <a href="#skills" class="ab-icon" title="Search">🔍</a>
+    <a href="#experience" class="ab-icon" title="Source Control">⑂</a>
+    <a href="#projects" class="ab-icon" title="Extensions">🧩</a>
+    <div style="flex:1"></div>
+    <a href="mailto:ponrajacc@gmail.com" class="ab-icon" title="Contact">👤</a>
+    <a href="#" class="ab-icon" title="Settings">⚙️</a>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">Explorer</div>
+    <div class="file-tree">
+      <div class="tree-section">
+        <span class="chevron">▾</span>
+        <span class="folder-icon">📂</span>
+        PONRAJ_KANNAN
+      </div>
+      <a href="#about" class="tree-item active">
+        <span class="file-icon ext-js">JS</span> about.js
+      </a>
+      <a href="#experience" class="tree-item">
+        <span class="file-icon ext-java">☕</span> experience.java
+      </a>
+      <a href="#skills" class="tree-item">
+        <span class="file-icon ext-json">{ }</span> skills.json
+      </a>
+      <a href="#cp" class="tree-item">
+        <span class="file-icon ext-jsx">⚛</span> competitive.jsx
+      </a>
+      <a href="#projects" class="tree-item">
+        <span class="file-icon ext-js">JS</span> projects.js
+      </a>
+      <a href="#education" class="tree-item">
+        <span class="file-icon ext-md">M↓</span> education.md
+      </a>
+      <a href="#certifications" class="tree-item">
+        <span class="file-icon ext-css">CSS</span> certifications.css
+      </a>
+
+      <div class="tree-section" style="margin-top:8px;">
+        <span class="chevron">▾</span>
+        <span class="folder-icon">📂</span>
+        LINKS
+      </div>
+      <a href="mailto:ponrajacc@gmail.com" class="tree-item">
+        <span class="file-icon" style="color:#e06c75;">✉</span> contact.txt
+      </a>
+      <a href="#" class="tree-item">
+        <span class="file-icon" style="color:#61afef;">🔗</span> linkedin.url
+      </a>
+      <a href="#" class="tree-item">
+        <span class="file-icon" style="color:#abb2bf;">💻</span> github.url
+      </a>
+
+      <div class="tree-section" style="margin-top:8px;">
+        <span class="chevron">▸</span>
+        <span class="folder-icon">📁</span>
+        OUTLINE
+      </div>
+    </div>
+  </div>
+
+  <!-- EDITOR AREA -->
+  <div class="editor-area">
+
+    <!-- TAB BAR -->
+    <div class="tab-bar">
+      <a href="#about" class="tab active">
+        <span style="color:#cbcb41;font-size:11px;">JS</span> about.js <span class="tab-close">×</span>
+      </a>
+      <a href="#experience" class="tab">
+        <span style="color:#f89820;font-size:11px;">☕</span> experience.java <span class="tab-close">×</span>
+      </a>
+      <a href="#skills" class="tab">
+        <span style="color:#cbcb41;font-size:11px;">{ }</span> skills.json <span class="tab-close">×</span>
+      </a>
+      <a href="#cp" class="tab">
+        <span style="color:#61dafb;font-size:11px;">⚛</span> competitive.jsx <span class="tab-close">×</span>
+      </a>
+      <a href="#projects" class="tab">
+        <span style="color:#cbcb41;font-size:11px;">JS</span> projects.js <span class="tab-close">×</span>
+      </a>
+      <a href="#education" class="tab">
+        <span style="color:#519aba;font-size:11px;">M↓</span> education.md <span class="tab-close">×</span>
+      </a>
+    </div>
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb">
+      📂 ponraj_kannan <span class="sep">›</span> <span>about.js</span>
+    </div>
+
+    <!-- EDITOR CONTENT -->
+    <div class="editor-content">
+      <div class="line-numbers" id="lineNumbers"></div>
+
+      <div class="code-panel">
+
+        <!-- ═══════════ ABOUT.JS ═══════════ -->
+        <div class="code-section" id="about">
+          <span class="code-line"><span class="cmt">// ─────────────────────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  about.js  ·  Ponraj Kannan  ·  v2025.1.0</span></span>
+          <span class="code-line"><span class="cmt">// ─────────────────────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">const</span> <span class="var">developer</span> <span class="punc">= {</span></span>
+          <span class="code-line">  <span class="prop">name</span><span class="punc">:</span>     <span class="str">"Ponraj Kannan"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="prop">role</span><span class="punc">:</span>     <span class="str">"Technical Mentor &amp; Full Stack Educator"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="prop">company</span><span class="punc">:</span>  <span class="str">"FACEPREP, Coimbatore"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="prop">location</span><span class="punc">:</span> <span class="str">"Tamil Nadu, India"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="prop">email</span><span class="punc">:</span>    <span class="str">"ponrajacc@gmail.com"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="prop">phone</span><span class="punc">:</span>    <span class="str">"+91 98940 58914"</span><span class="punc">,</span></span>
+          <span class="code-line"><span class="punc">};</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">const</span> <span class="var">summary</span> <span class="punc">=</span> <span class="fn">dedent</span><span class="punc">(`</span></span>
+          <span class="code-line">  <span class="str">  Experienced Technical Mentor with 2+ years of</span></span>
+          <span class="code-line">  <span class="str">  hands-on teaching across 30+ colleges in India.</span></span>
+          <span class="code-line">  <span class="str">  Passionate about bridging academia and industry</span></span>
+          <span class="code-line">  <span class="str">  through practical, project-driven learning.</span></span>
+          <span class="code-line"><span class="punc">`);</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="cmt">// Impact metrics</span></span>
+          <span class="code-line"><span class="kw">const</span> <span class="var">stats</span> <span class="punc">= {</span></span>
+          <span class="code-line">  <span class="prop">sessions</span><span class="punc">:</span>  <span class="num">1000</span><span class="punc">,    </span><span class="cmt">// interactive sessions delivered</span></span>
+          <span class="code-line">  <span class="prop">students</span><span class="punc">:</span>  <span class="num">2000</span><span class="punc">,    </span><span class="cmt">// students mentored pan-India</span></span>
+          <span class="code-line">  <span class="prop">colleges</span><span class="punc">:</span>  <span class="num">30</span><span class="punc">,      </span><span class="cmt">// institutions covered</span></span>
+          <span class="code-line">  <span class="prop">dsaSolved</span><span class="punc">:</span> <span class="num">700</span><span class="punc">,     </span><span class="cmt">// problems across platforms</span></span>
+          <span class="code-line"><span class="punc">};</span></span>
+          <span class="code-line"></span>
+
+          <!-- Stats widget -->
+          <span class="code-line"><span class="cmt">/* ↓ rendered output ↓ */</span></span>
+          <div class="stats-inline" style="margin:8px 0 16px 0;">
+            <div class="stat-inline"><div class="n">1000+</div><div class="l">Sessions</div></div>
+            <div class="stat-inline"><div class="n">2000+</div><div class="l">Students</div></div>
+            <div class="stat-inline"><div class="n">30+</div><div class="l">Colleges</div></div>
+            <div class="stat-inline"><div class="n">700+</div><div class="l">DSA Problems</div></div>
+          </div>
+
+          <span class="code-line"><span class="kw">const</span> <span class="var">colleges</span> <span class="punc">= [</span></span>
+          <span class="code-line">  <span class="str">"PSG"</span><span class="punc">,</span> <span class="str">"Kumaraguru"</span><span class="punc">,</span> <span class="str">"KGiSL"</span><span class="punc">,</span> <span class="str">"Sri Krishna"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="str">"SNS"</span><span class="punc">,</span> <span class="str">"Sathyabama"</span><span class="punc">,</span> <span class="str">"St. Joseph's"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="str">"Mohan Babu University"</span><span class="punc">,</span> <span class="str">"Alliance University"</span></span>
+          <span class="code-line"><span class="punc">];</span></span>
+          <span class="code-line"></span>
+          <div style="margin:4px 0 16px 0;">
+            <span class="college-tag">PSG</span><span class="college-tag">Kumaraguru</span><span class="college-tag">KGiSL</span><span class="college-tag">Sri Krishna</span><span class="college-tag">SNS</span><span class="college-tag">Sathyabama</span><span class="college-tag">St. Joseph's</span><span class="college-tag">Mohan Babu Univ.</span><span class="college-tag">Alliance Univ.</span><span class="college-tag">+21 more</span>
+          </div>
+        </div>
+
+        <!-- ═══════════ EXPERIENCE.JAVA ═══════════ -->
+        <div class="code-section" id="experience">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  experience.java</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">public class</span> <span class="type">TechnicalMentor</span> <span class="punc">{</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="kw">private static final</span> <span class="type">String</span> <span class="var">COMPANY</span>  <span class="punc">=</span> <span class="str">"FACEPREP"</span><span class="punc">;</span></span>
+          <span class="code-line">  <span class="kw">private static final</span> <span class="type">String</span> <span class="var">FROM</span>     <span class="punc">=</span> <span class="str">"March 2023"</span><span class="punc">;</span></span>
+          <span class="code-line">  <span class="kw">private static final</span> <span class="type">String</span> <span class="var">STATUS</span>   <span class="punc">=</span> <span class="str">"Present"</span><span class="punc">;</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="cmt">/**</span></span>
+          <span class="code-line">  <span class="cmt"> * Core responsibilities at FACEPREP</span></span>
+          <span class="code-line">  <span class="cmt"> */</span></span>
+          <span class="code-line">  <span class="kw">public</span> <span class="type">List</span><span class="punc">&lt;</span><span class="type">String</span><span class="punc">&gt;</span> <span class="fn">getResponsibilities</span><span class="punc">() {</span></span>
+          <span class="code-line">    <span class="purple">return</span> <span class="type">List</span><span class="punc">.</span><span class="fn">of</span><span class="punc">(</span></span>
+          <span class="code-line">      <span class="str">"Delivered 1000+ interactive sessions across 30+ colleges"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Taught full-stack dev using React.js &amp; Spring Boot"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Conducted DSA workshops on real-world problem solving"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Guided students through hackathons &amp; capstone projects"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Designed customised placement-readiness modules"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Handled semester courses at 2 universities"</span></span>
+          <span class="code-line">    <span class="punc">);</span></span>
+          <span class="code-line">  <span class="punc">}</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="kw">public</span> <span class="type">Map</span><span class="punc">&lt;</span><span class="type">String</span><span class="punc">,</span> <span class="type">String</span><span class="punc">&gt;</span> <span class="fn">getSemesterCourses</span><span class="punc">() {</span></span>
+          <span class="code-line">    <span class="purple">return</span> <span class="type">Map</span><span class="punc">.</span><span class="fn">of</span><span class="punc">(</span></span>
+          <span class="code-line">      <span class="str">"Mohan Babu University"</span><span class="punc">,</span> <span class="str">"Competitive Programming (Java)"</span><span class="punc">,</span></span>
+          <span class="code-line">      <span class="str">"Alliance University"</span><span class="punc">,</span>    <span class="str">"C Programming"</span></span>
+          <span class="code-line">    <span class="punc">);</span></span>
+          <span class="code-line">  <span class="punc">}</span></span>
+          <span class="code-line"><span class="punc">}</span></span>
+        </div>
+
+        <!-- ═══════════ SKILLS.JSON ═══════════ -->
+        <div class="code-section" id="skills">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  skills.json</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="punc">{</span></span>
+          <span class="code-line">  <span class="prop">"languages"</span><span class="punc">:</span> <span class="punc">[</span></span>
+          <span class="code-line">    <span class="str">"Java"</span><span class="punc">,</span> <span class="str">"C++"</span><span class="punc">,</span> <span class="str">"C"</span><span class="punc">,</span> <span class="str">"JavaScript"</span></span>
+          <span class="code-line">  <span class="punc">],</span></span>
+          <span class="code-line">  <span class="prop">"frontend"</span><span class="punc">:</span> <span class="punc">[</span></span>
+          <span class="code-line">    <span class="str">"React.js"</span><span class="punc">,</span> <span class="str">"JavaScript"</span><span class="punc">,</span> <span class="str">"HTML5"</span><span class="punc">,</span> <span class="str">"CSS3"</span></span>
+          <span class="code-line">  <span class="punc">],</span></span>
+          <span class="code-line">  <span class="prop">"backend"</span><span class="punc">:</span> <span class="punc">[</span></span>
+          <span class="code-line">    <span class="str">"Spring Boot"</span><span class="punc">,</span> <span class="str">"Hibernate"</span><span class="punc">,</span> <span class="str">"JSP"</span><span class="punc">,</span> <span class="str">"JPA / ORM"</span></span>
+          <span class="code-line">  <span class="punc">],</span></span>
+          <span class="code-line">  <span class="prop">"database"</span><span class="punc">:</span> <span class="punc">[</span><span class="str">"MySQL"</span><span class="punc">],</span></span>
+          <span class="code-line">  <span class="prop">"tools"</span><span class="punc">:</span> <span class="punc">[</span></span>
+          <span class="code-line">    <span class="str">"IntelliJ IDEA"</span><span class="punc">,</span> <span class="str">"Eclipse"</span><span class="punc">,</span> <span class="str">"Spring Tool Suite"</span><span class="punc">,</span> <span class="str">"VS Code"</span></span>
+          <span class="code-line">  <span class="punc">],</span></span>
+          <span class="code-line">  <span class="prop">"domain"</span><span class="punc">:</span> <span class="punc">[</span></span>
+          <span class="code-line">    <span class="str">"DSA Training"</span><span class="punc">,</span> <span class="str">"Full Stack Education"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="str">"Technical Mentoring"</span><span class="punc">,</span> <span class="str">"Curriculum Design"</span></span>
+          <span class="code-line">  <span class="punc">]</span></span>
+          <span class="code-line"><span class="punc">}</span></span>
+          <span class="code-line"></span>
+          <div style="margin: 8px 0 16px 0; display:flex; flex-direction:column; gap:8px;">
+            <div><span style="color:var(--syn-dimmed);font-size:11px;margin-right:8px;">languages</span>
+              <span class="badge">Java</span><span class="badge">C++</span><span class="badge">C</span><span class="badge">JavaScript</span>
+            </div>
+            <div><span style="color:var(--syn-dimmed);font-size:11px;margin-right:8px;">frontend</span>
+              <span class="badge-str">React.js</span><span class="badge-str">JavaScript</span><span class="badge-str">HTML5</span><span class="badge-str">CSS3</span>
+            </div>
+            <div><span style="color:var(--syn-dimmed);font-size:11px;margin-right:8px;">backend &nbsp;</span>
+              <span class="badge-fn">Spring Boot</span><span class="badge-fn">Hibernate</span><span class="badge-fn">JSP</span><span class="badge-fn">JPA/ORM</span>
+            </div>
+            <div><span style="color:var(--syn-dimmed);font-size:11px;margin-right:8px;">database</span>
+              <span class="badge-type">MySQL</span>
+            </div>
+            <div><span style="color:var(--syn-dimmed);font-size:11px;margin-right:8px;">tools &nbsp;&nbsp;&nbsp;</span>
+              <span class="badge">IntelliJ IDEA</span><span class="badge">Eclipse</span><span class="badge">STS</span><span class="badge">VS Code</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════ COMPETITIVE.JSX ═══════════ -->
+        <div class="code-section" id="cp">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  competitive.jsx</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">import</span> <span class="var">React</span> <span class="kw">from</span> <span class="str">'react'</span><span class="punc">;</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">const</span> <span class="var">platforms</span> <span class="punc">= [</span></span>
+          <span class="code-line">  <span class="punc">{</span> <span class="prop">name</span><span class="punc">:</span> <span class="str">"LeetCode"</span><span class="punc">,</span>      <span class="prop">solved</span><span class="punc">:</span> <span class="num">200</span><span class="punc">,</span> <span class="prop">focus</span><span class="punc">:</span> <span class="str">"Algorithms &amp; DS"</span> <span class="punc">},</span></span>
+          <span class="code-line">  <span class="punc">{</span> <span class="prop">name</span><span class="punc">:</span> <span class="str">"HackerRank"</span><span class="punc">,</span>     <span class="prop">solved</span><span class="punc">:</span> <span class="num">250</span><span class="punc">,</span> <span class="prop">focus</span><span class="punc">:</span> <span class="str">"Certified Basic+Intermediate"</span> <span class="punc">},</span></span>
+          <span class="code-line">  <span class="punc">{</span> <span class="prop">name</span><span class="punc">:</span> <span class="str">"GeeksforGeeks"</span><span class="punc">,</span>  <span class="prop">solved</span><span class="punc">:</span> <span class="num">250</span><span class="punc">,</span> <span class="prop">focus</span><span class="punc">:</span> <span class="str">"Code Optimization"</span> <span class="punc">},</span></span>
+          <span class="code-line"><span class="punc">];</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="cmt">/* ↓ rendered ↓ */</span></span>
+
+          <!-- CP cards rendered inline -->
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 20px;">
+            <div style="background:#252526;border:1px solid #3e3e42;border-top:2px solid var(--syn-keyword);border-radius:6px;padding:16px;text-align:center;">
+              <div style="font-size:11px;color:var(--syn-dimmed);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">LeetCode</div>
+              <div style="font-size:2.4rem;font-weight:700;color:var(--syn-num);line-height:1;">200<span style="font-size:1.2rem;">+</span></div>
+              <div style="font-size:11px;color:var(--syn-green);margin-top:8px;font-style:italic;">Algorithms &amp; Data Structures</div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-top:2px solid var(--syn-yellow);border-radius:6px;padding:16px;text-align:center;">
+              <div style="font-size:11px;color:var(--syn-dimmed);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">HackerRank</div>
+              <div style="font-size:2.4rem;font-weight:700;color:var(--syn-num);line-height:1;">250<span style="font-size:1.2rem;">+</span></div>
+              <div style="font-size:11px;color:var(--syn-green);margin-top:8px;font-style:italic;">Certified Basic &amp; Intermediate</div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-top:2px solid var(--syn-lightblue);border-radius:6px;padding:16px;text-align:center;">
+              <div style="font-size:11px;color:var(--syn-dimmed);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;">GeeksforGeeks</div>
+              <div style="font-size:2.4rem;font-weight:700;color:var(--syn-num);line-height:1;">250<span style="font-size:1.2rem;">+</span></div>
+              <div style="font-size:11px;color:var(--syn-green);margin-top:8px;font-style:italic;">Code Optimization Focus</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════ PROJECTS.JS ═══════════ -->
+        <div class="code-section" id="projects">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  projects.js</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">const</span> <span class="var">projects</span> <span class="punc">= [</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="punc">{</span></span>
+          <span class="code-line">    <span class="prop">title</span><span class="punc">:</span>  <span class="str">"Food Delivery App"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">stack</span><span class="punc">:</span>  <span class="punc">[</span><span class="str">"HTML"</span><span class="punc">,</span> <span class="str">"CSS"</span><span class="punc">],</span></span>
+          <span class="code-line">    <span class="prop">desc</span><span class="punc">:</span>   <span class="str">"Responsive front-end app showcasing modern UI/UX"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">status</span><span class="punc">:</span> <span class="str">"live"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="punc">},</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="punc">{</span></span>
+          <span class="code-line">    <span class="prop">title</span><span class="punc">:</span>  <span class="str">"Tenzi Game — React"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">stack</span><span class="punc">:</span>  <span class="punc">[</span><span class="str">"React.js"</span><span class="punc">,</span> <span class="str">"JavaScript"</span><span class="punc">],</span></span>
+          <span class="code-line">    <span class="prop">desc</span><span class="punc">:</span>   <span class="str">"Interactive dice game with React state management"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">status</span><span class="punc">:</span> <span class="str">"live"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="punc">},</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="punc">{</span></span>
+          <span class="code-line">    <span class="prop">title</span><span class="punc">:</span>  <span class="str">"Spring Boot Enterprise Apps"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">stack</span><span class="punc">:</span>  <span class="punc">[</span><span class="str">"Spring Boot"</span><span class="punc">,</span> <span class="str">"Hibernate"</span><span class="punc">,</span> <span class="str">"MySQL"</span><span class="punc">],</span></span>
+          <span class="code-line">    <span class="prop">desc</span><span class="punc">:</span>   <span class="str">"RESTful web services with JPA/ORM and MySQL"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">status</span><span class="punc">:</span> <span class="str">"github"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="punc">},</span></span>
+          <span class="code-line"></span>
+          <span class="code-line">  <span class="punc">{</span></span>
+          <span class="code-line">    <span class="prop">title</span><span class="punc">:</span>  <span class="str">"Placement-Ready Curriculum"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">stack</span><span class="punc">:</span>  <span class="punc">[</span><span class="str">"DSA"</span><span class="punc">,</span> <span class="str">"Java"</span><span class="punc">,</span> <span class="str">"React"</span><span class="punc">,</span> <span class="str">"Spring Boot"</span><span class="punc">],</span></span>
+          <span class="code-line">    <span class="prop">desc</span><span class="punc">:</span>   <span class="str">"End-to-end modules deployed at 30+ colleges"</span><span class="punc">,</span></span>
+          <span class="code-line">    <span class="prop">status</span><span class="punc">:</span> <span class="str">"production"</span><span class="punc">,</span></span>
+          <span class="code-line">  <span class="punc">},</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="punc">];</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="cmt">/* ↓ rendered ↓ */</span></span>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 20px;">
+            <div style="background:#252526;border:1px solid #3e3e42;border-radius:6px;padding:18px;transition:border-color .2s;" onmouseover="this.style.borderColor='#007acc'" onmouseout="this.style.borderColor='#3e3e42'">
+              <div style="font-size:11px;color:var(--syn-green);margin-bottom:4px;font-style:italic;">// project_01</div>
+              <div style="color:var(--syn-yellow);font-size:.95rem;font-weight:500;margin-bottom:6px;">Food Delivery App</div>
+              <div style="color:var(--syn-dimmed);font-size:.82rem;line-height:1.6;margin-bottom:10px;">Responsive front-end food delivery application showcasing modern UI/UX design.</div>
+              <div><span class="badge-str">HTML</span><span class="badge-str">CSS</span></div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-radius:6px;padding:18px;transition:border-color .2s;" onmouseover="this.style.borderColor='#007acc'" onmouseout="this.style.borderColor='#3e3e42'">
+              <div style="font-size:11px;color:var(--syn-green);margin-bottom:4px;font-style:italic;">// project_02</div>
+              <div style="color:var(--syn-yellow);font-size:.95rem;font-weight:500;margin-bottom:6px;">Tenzi — React Dice Game</div>
+              <div style="color:var(--syn-dimmed);font-size:.82rem;line-height:1.6;margin-bottom:10px;">Interactive dice game with React state management and engaging UX design.</div>
+              <div><span class="badge-str">React.js</span><span class="badge-str">JavaScript</span></div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-radius:6px;padding:18px;transition:border-color .2s;" onmouseover="this.style.borderColor='#007acc'" onmouseout="this.style.borderColor='#3e3e42'">
+              <div style="font-size:11px;color:var(--syn-green);margin-bottom:4px;font-style:italic;">// project_03</div>
+              <div style="color:var(--syn-yellow);font-size:.95rem;font-weight:500;margin-bottom:6px;">Spring Boot Enterprise Apps</div>
+              <div style="color:var(--syn-dimmed);font-size:.82rem;line-height:1.6;margin-bottom:10px;">RESTful web services with JPA/Hibernate ORM and MySQL, optimised for scale.</div>
+              <div><span class="badge-fn">Spring Boot</span><span class="badge-fn">Hibernate</span><span class="badge-type">MySQL</span></div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-radius:6px;padding:18px;transition:border-color .2s;" onmouseover="this.style.borderColor='#007acc'" onmouseout="this.style.borderColor='#3e3e42'">
+              <div style="font-size:11px;color:var(--syn-green);margin-bottom:4px;font-style:italic;">// project_04</div>
+              <div style="color:var(--syn-yellow);font-size:.95rem;font-weight:500;margin-bottom:6px;">Placement-Ready Curriculum</div>
+              <div style="color:var(--syn-dimmed);font-size:.82rem;line-height:1.6;margin-bottom:10px;">End-to-end learning modules covering DSA, full-stack dev, deployed at 30+ colleges.</div>
+              <div><span class="badge">DSA</span><span class="badge">Java</span><span class="badge">React</span><span class="badge-fn">Spring Boot</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════ EDUCATION.MD ═══════════ -->
+        <div class="code-section" id="education">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  education.md</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw"># </span><span class="type">Education</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">## </span><span class="fn">B.E. Electronics &amp; Communication Engineering</span></span>
+          <span class="code-line"><span class="str">- Institution:</span> <span class="var">Vaigai College of Engineering, Madurai</span></span>
+          <span class="code-line"><span class="str">- Duration  :</span> <span class="num">2019 – 2023</span></span>
+          <span class="code-line"><span class="str">- CGPA      :</span> <span class="num">8.3</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">## </span><span class="fn">Higher Secondary (HSC)</span></span>
+          <span class="code-line"><span class="str">- Institution:</span> <span class="var">Gandhi Niketan Hr Sec School, Madurai</span></span>
+          <span class="code-line"><span class="str">- Score     :</span> <span class="num">76.1%</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="kw">## </span><span class="fn">SSLC (Class X)</span></span>
+          <span class="code-line"><span class="str">- Institution:</span> <span class="var">Gandhi Niketan Hr Sec School, Madurai</span></span>
+          <span class="code-line"><span class="str">- Score     :</span> <span class="num">91.8%</span></span>
+        </div>
+
+        <!-- ═══════════ CERTIFICATIONS ═══════════ -->
+        <div class="code-section" id="certifications">
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"><span class="cmt">//  certifications.css  (achievements)</span></span>
+          <span class="code-line"><span class="cmt">// ──────────────────────────────</span></span>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="punc">.</span><span class="type">certificates</span> <span class="punc">{</span></span>
+          <span class="code-line">  <span class="prop">c-programming</span>  <span class="punc">:</span> <span class="str">Great Learning Academy</span><span class="punc">;</span></span>
+          <span class="code-line">  <span class="prop">java</span>           <span class="punc">:</span> <span class="str">HackerRank</span><span class="punc">;</span></span>
+          <span class="code-line">  <span class="prop">problem-solving</span><span class="punc">:</span> <span class="str">HackerRank — Basic + Intermediate</span><span class="punc">;</span></span>
+          <span class="code-line"><span class="punc">}</span></span>
+          <span class="code-line"></span>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 20px;">
+            <div style="background:#252526;border:1px solid #3e3e42;border-left:3px solid var(--syn-yellow);border-radius:4px;padding:10px 16px;min-width:180px;">
+              <div style="font-size:.85rem;color:var(--syn-white);font-weight:500;">C Programming</div>
+              <div style="font-size:.75rem;color:var(--syn-green);margin-top:2px;">Great Learning Academy</div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-left:3px solid var(--syn-yellow);border-radius:4px;padding:10px 16px;min-width:180px;">
+              <div style="font-size:.85rem;color:var(--syn-white);font-weight:500;">Java Programming</div>
+              <div style="font-size:.75rem;color:var(--syn-green);margin-top:2px;">HackerRank</div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-left:3px solid var(--syn-lightblue);border-radius:4px;padding:10px 16px;min-width:220px;">
+              <div style="font-size:.85rem;color:var(--syn-white);font-weight:500;">Problem Solving — Basic</div>
+              <div style="font-size:.75rem;color:var(--syn-green);margin-top:2px;">HackerRank</div>
+            </div>
+            <div style="background:#252526;border:1px solid #3e3e42;border-left:3px solid var(--syn-lightblue);border-radius:4px;padding:10px 16px;min-width:240px;">
+              <div style="font-size:.85rem;color:var(--syn-white);font-weight:500;">Problem Solving — Intermediate</div>
+              <div style="font-size:.75rem;color:var(--syn-green);margin-top:2px;">HackerRank</div>
+            </div>
+          </div>
+          <span class="code-line"></span>
+          <span class="code-line"><span class="cmt">// EOF — ponraj_kannan.dev</span><span class="cursor"></span></span>
+        </div>
+
+      </div><!-- /code-panel -->
+
+      <div class="minimap">
+        <div class="minimap-bar"></div>
+      </div>
+    </div><!-- /editor-content -->
+  </div><!-- /editor-area -->
+</div><!-- /vsc-shell -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="sb-item">⎇ main</div>
+  <div class="sb-item">🔔 0</div>
+  <div class="sb-item">⚠ 0 errors</div>
+  <div class="sb-right">
+    <div class="sb-item">ponraj_kannan.dev</div>
+    <div class="sb-item">JavaScript</div>
+    <div class="sb-item">UTF-8</div>
+    <div class="sb-item">Ln 142, Col 1</div>
+    <div class="sb-item" style="background:rgba(255,255,255,0.15);">🟢 Available for Opportunities</div>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notif">
+  <span>✅</span> <span>ponraj_kannan.dev loaded successfully</span>
+</div>
+
+<script>
+// Auto-hide notification
+setTimeout(() => {
+  const n = document.getElementById('notif');
+  if (n) { n.style.transition = 'opacity 0.5s'; n.style.opacity = '0'; setTimeout(() => n.remove(), 500); }
+}, 3500);
+
+// Generate line numbers dynamically
+function updateLineNumbers() {
+  const panel = document.querySelector('.code-panel');
+  const lines = panel.querySelectorAll('.code-line');
+  const ln = document.getElementById('lineNumbers');
+  let html = '';
+  lines.forEach((_, i) => { html += (i + 1) + '<br>'; });
+  ln.innerHTML = html;
+}
+updateLineNumbers();
+
+// Active tab highlight on scroll
+const sections = ['about','experience','skills','cp','projects','education','certifications'];
+const tabs = document.querySelectorAll('.tab');
+const treeItems = document.querySelectorAll('.tree-item');
+
+window.addEventListener('scroll', () => {
+  let current = sections[0];
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 120) current = id;
+  });
+  tabs.forEach(t => {
+    t.classList.toggle('active', t.getAttribute('href') === '#' + current);
+  });
+  treeItems.forEach(t => {
+    t.classList.toggle('active', t.getAttribute('href') === '#' + current);
+  });
+});
+
+// Smooth scroll offset for fixed header
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) {
+      e.preventDefault();
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+</script>
+</body>
+</html>
